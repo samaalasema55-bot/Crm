@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1E3A5F">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ليدتراك">
+  <title>ليدتراك</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; connect-src *; img-src 'self' data:;">
+  <style>
+    /* ═══════════════════ المتغيرات الأساسية ═══════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:            #F4F6F9;
+      --white:         #FFFFFF;
+      --gray-50:       #F9FAFB;
+      --gray-100:      #F3F4F6;
+      --gray-200:      #E5E7EB;
+      --gray-300:      #D1D5DB;
+      --gray-400:      #9CA3AF;
+      --gray-500:      #6B7280;
+      --gray-600:      #4B5563;
+      --gray-700:      #374151;
+      --gray-800:      #1F2937;
+      --gray-900:      #111827;
+      --primary:       #1E3A5F;
+      --primary-light: #EBF1F9;
+      --primary-mid:   #2E5490;
+      --accent:        #E8500A;
+      --accent-light:  #FEF0EA;
+      --s-new:        #2563EB; --s-new-bg:     #EFF6FF;
+      --s-contacted:  #D97706; --s-contacted-bg:#FFFBEB;
+      --s-viewing:    #7C3AED; --s-viewing-bg: #F5F3FF;
+      --s-offer:      #EA580C; --s-offer-bg:   #FFF7ED;
+      --s-won:        #16A34A; --s-won-bg:     #F0FDF4;
+      --s-lost:       #DC2626; --s-lost-bg:    #FEF2F2;
+      --font: 'Cairo', sans-serif;
+      --nav-h: 66px;
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-t: env(safe-area-inset-top, 0px);
+      --radius: 14px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow:    0 4px 12px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.04);
+      --shadow-md: 0 8px 24px rgba(0,0,0,0.09), 0 3px 8px rgba(0,0,0,0.05);
+    }
+
+    html, body {
+      height: 100%; background: var(--bg); color: var(--gray-900);
+      font-family: var(--font); -webkit-font-smoothing: antialiased;
+      overflow: hidden; touch-action: manipulation;
+    }
+
+    button, input, select, textarea { font-family: inherit; }
+    input, textarea { -webkit-appearance: none; }
+
+    #app { display: flex; flex-direction: column; height: 100dvh; height: 100%; }
+    .screen { display: none; flex: 1; overflow-y: auto; padding-bottom: calc(var(--nav-h) + var(--safe-b) + 12px); }
+    .screen.active { display: block; }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+      background: #111827; color: white; padding: 10px 20px; border-radius: 8px;
+      font-size: 14px; font-weight: 500; opacity: 0; transition: opacity 0.3s;
+      z-index: 999; pointer-events: none; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    #toast.show { opacity: 1; }
+
+    /* Install Banner */
+    #install-banner {
+      display: none; position: fixed; top: 0; left: 0; right: 0; background: var(--primary);
+      color: white; padding: calc(var(--safe-t) + 10px) 16px 10px; font-size: 13px;
+      font-weight: 700; z-index: 180; align-items: center; justify-content: space-between;
+      gap: 12px; box-shadow: 0 2px 16px rgba(30,58,95,0.3);
+    }
+    #install-banner.show { display: flex; }
+    .install-btn { background: white; color: var(--primary); border: none; border-radius: 8px; padding: 7px 16px; font-size: 13px; font-weight: 800; cursor: pointer; }
+    .install-dismiss { background: none; border: none; color: rgba(255,255,255,0.7); cursor: pointer; font-size: 22px; }
+
+    /* Offline Banner */
+    #offline-banner { background: #FEE2E2; color: #991B1B; text-align: center; padding: 8px; font-size: 13px; font-weight: 600; display: none; }
+
+    .skeleton-card { background: var(--white); border-radius: var(--radius); padding: 16px; border: 1px solid var(--gray-200); margin-bottom: 10px; }
+    .sk-line { height: 14px; border-radius: 4px; margin-bottom: 8px; background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+    .error-card { background: #FEF2F2; border: 1px solid #FCA5A5; border-radius: var(--radius); padding: 16px; margin: 10px 16px; text-align: center; font-size: 14px; color: var(--s-lost); }
+    .empty { text-align: center; padding: 40px; color: var(--gray-400); }
+
+    .lead-card {
+      background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow-sm);
+      border: 1px solid var(--gray-200); overflow: hidden; position: relative; user-select: none; margin-bottom: 10px;
+    }
+    .card-body { padding: 14px 16px 10px; cursor: pointer; transition: transform 0.2s ease; }
+    .status-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; background: var(--gray-100); }
+    .swipe-actions { position: absolute; top: 0; bottom: 0; width: 60px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: white; opacity: 0; z-index: 0; transition: opacity 0.2s; }
+    .swipe-actions.left { right: 0; background: #DC2626; border-radius: 0 var(--radius) var(--radius) 0; }
+    .swipe-actions.right { left: 0; background: #16A34A; border-radius: var(--radius) 0 0 var(--radius); }
+
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #0F172A; --white: #1E293B; --gray-50: #1E293B; --gray-100: #334155; --gray-200: #475569; --gray-900: #F8FAFC; --gray-700: #CBD5E1; }
+    }
+    body.dark-mode { --bg: #0F172A; --white: #1E293B; --gray-50: #1E293B; --gray-100: #334155; --gray-200: #475569; --gray-900: #F8FAFC; --gray-700: #CBD5E1; }
+
+    #bulk-actions { display: none; position: fixed; bottom: calc(var(--nav-h) + var(--safe-b)); left: 0; right: 0; background: var(--primary); color: white; padding: 12px 16px; z-index: 50; justify-content: space-between; align-items: center; }
+    #bulk-actions.show { display: flex; }
+
+    #pagination { display: flex; justify-content: center; gap: 8px; padding: 12px; }
+    #pagination button { padding: 6px 12px; border: 1px solid var(--gray-200); background: var(--white); border-radius: 8px; cursor: pointer; }
+    #pagination button.active { background: var(--primary); color: white; border-color: var(--primary); }
+  </style>
+</head>
+<body>
+
+<div id="install-banner">
+  <button class="install-dismiss" data-action="dismiss-install" aria-label="تجاهل">×</button>
+  <span>📲 ثبّت التطبيق على شاشتك الرئيسية</span>
+  <button class="install-btn" data-action="install-pwa">تثبيت</button>
+</div>
+
+<div id="offline-banner" class="offline-banner">أنت غير متصل بالإنترنت حالياً — التغييرات ستُزامن عند الاتصال</div>
+
+<div id="app">
+  <!-- ══════════ TODAY ══════════ -->
+  <section class="screen active" id="screen-today">
+    <div class="today-header" style="background:var(--primary); padding:20px;">
+      <div style="display:flex; gap:10px;">
+        <div style="flex:1; background:rgba(255,255,255,0.1); border-radius:12px; padding:12px; text-align:center;">
+          <div id="stat-active" style="font-size:28px; font-weight:900; color:white;">0</div>
+          <div style="font-size:11px; color:rgba(255,255,255,0.6);">نشط</div>
+        </div>
+        <div style="flex:1; background:rgba(255,255,255,0.1); border-radius:12px; padding:12px; text-align:center;">
+          <div id="stat-today" style="font-size:28px; font-weight:900; color:#FCD34D;">0</div>
+          <div style="font-size:11px; color:rgba(255,255,255,0.6);">جديد اليوم</div>
+        </div>
+        <div style="flex:1; background:rgba(255,255,255,0.1); border-radius:12px; padding:12px; text-align:center;">
+          <div id="stat-won" style="font-size:28px; font-weight:900; color:#6EE7B7;">0</div>
+          <div style="font-size:11px; color:rgba(255,255,255,0.6);">مغلق</div>
+        </div>
+      </div>
+    </div>
+    <div class="leads-list" id="today-leads"></div>
+  </section>
+
+  <!-- ══════════ LEADS ══════════ -->
+  <section class="screen" id="screen-leads">
+    <div style="padding:16px;">
+      <input type="search" id="search-box" placeholder="ابحث..." style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--gray-200);">
+      <div id="filter-row" style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+        <button class="f-chip on" data-status="all" style="padding:6px 12px;border-radius:20px;border:1px solid var(--gray-200);background:var(--white);">الكل</button>
+        <button class="f-chip" data-status="new" style="padding:6px 12px;border-radius:20px;border:1px solid var(--gray-200);background:var(--white);">جديد</button>
+        <button class="f-chip" data-status="contacted" style="padding:6px 12px;border-radius:20px;border:1px solid var(--gray-200);background:var(--white);">تم التواصل</button>
+        <button class="f-chip" data-status="viewing" style="padding:6px 12px;border-radius:20px;border:1px solid var(--gray-200);background:var(--white);">معاينة</button>
+        <button class="f-chip" data-status="offer" style="padding:6px 12px;border-radius:20px;border:1px solid var(--gray-200);background:var(--white);">عرض سعر</button>
+        <button class="f-chip" data-status="won" style="padding:6px 12px;border-radius:20px;border:1px solid var(--gray-200);background:var(--white);">مغلق</button>
+        <button class="f-chip" data-status="lost" style="padding:6px 12px;border-radius:20px;border:1px solid var(--gray-200);background:var(--white);">خسرناه</button>
+      </div>
+      <div id="pagination"></div>
+    </div>
+    <div class="leads-list" id="all-leads"></div>
+  </section>
+
+  <!-- ══════════ ADD ══════════ -->
+  <section class="screen" id="screen-add">
+    <div style="padding:20px;">
+      <h2>إضافة عميل</h2>
+      <input type="text" id="f-name" placeholder="الاسم" maxlength="100" style="width:100%;padding:12px;margin-top:12px;border-radius:12px;border:1px solid var(--gray-200);">
+      <input type="tel" id="f-phone" placeholder="الموبايل" maxlength="20" style="width:100%;padding:12px;margin-top:12px;border-radius:12px;border:1px solid var(--gray-200);">
+      <button id="add-btn" style="margin-top:12px;padding:12px;background:var(--primary);color:white;border:none;border-radius:12px;width:100%;">حفظ</button>
+      <button id="contact-picker-btn" style="display:none;margin-top:8px;padding:12px;background:#2563EB;color:white;border:none;border-radius:12px;width:100%;">📇 استيراد من جهات الاتصال</button>
+      <button id="import-csv-btn" style="margin-top:8px;padding:12px;background:#059669;color:white;border:none;border-radius:12px;width:100%;">📄 استيراد من CSV</button>
+      <button id="paste-contacts-btn" style="margin-top:8px;padding:12px;background:#7C3AED;color:white;border:none;border-radius:12px;width:100%;">📋 لصق جهات اتصال</button>
+    </div>
+  </section>
+
+  <!-- ══════════ STATS ══════════ -->
+  <section class="screen" id="screen-stats">
+    <div style="padding:20px;">
+      <h2>إحصائيات</h2>
+      <canvas id="mini-chart" width="320" height="150" style="width:100%;max-width:400px;"></canvas>
+    </div>
+  </section>
+</div>
+
+<!-- BULK ACTIONS BAR -->
+<div id="bulk-actions">
+  <span id="bulk-count">0 محدد</span>
+  <div style="display:flex; gap:8px;">
+    <button id="bulk-delete" style="background:#DC2626;color:white;border:none;padding:8px 16px;border-radius:8px;">🗑️ حذف المحدد</button>
+    <button id="bulk-cancel" style="background:transparent;color:white;border:1px solid white;padding:8px 16px;border-radius:8px;">إلغاء</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+/* ═══════════════════════ Utils ═══════════════════════ */
+const Utils = (() => {
+  const STATUSES = [
+    { k: 'new', ar: 'جديد', color: '#2563EB' },
+    { k: 'contacted', ar: 'تم التواصل', color: '#D97706' },
+    { k: 'viewing', ar: 'معاينة', color: '#7C3AED' },
+    { k: 'offer', ar: 'عرض سعر', color: '#EA580C' },
+    { k: 'won', ar: '✓ تم الإغلاق', color: '#16A34A' },
+    { k: 'lost', ar: 'خسرناه', color: '#DC2626' },
+  ];
+  const PIPE = ['new','contacted','viewing','offer','won'];
+
+  return {
+    STATUSES, PIPE,
+    arLbl: k => STATUSES.find(s => s.k === k)?.ar ?? k,
+    sColor: k => STATUSES.find(s => s.k === k)?.color ?? '#9CA3AF',
+    nextOf: k => { const i = PIPE.indexOf(k); return (i >= 0 && i < PIPE.length - 1) ? PIPE[i + 1] : null; },
+    uid: () => Date.now().toString(36) + Math.random().toString(36).slice(2),
+    iso: () => new Date().toISOString(),
+    esc: s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+    hoursSince: s => (Date.now() - new Date(s).getTime()) / 3600000,
+    validatePhone: p => /^\+?[\d\s\-().]{7,20}$/.test(p.trim()),
+    fmtD: s => new Date(s).toLocaleDateString('ar-EG', { day:'numeric', month:'short', year:'numeric' }),
+    fmtRelative: (s) => {
+      const diff = (Date.now() - new Date(s).getTime()) / 1000;
+      if (diff < 60) return 'الآن';
+      if (diff < 3600) return `منذ ${Math.floor(diff/60)} دقيقة`;
+      if (diff < 86400) return `منذ ${Math.floor(diff/3600)} ساعة`;
+      return `منذ ${Math.floor(diff/86400)} يوم`;
+    },
+    formatMoney: (v) => v ? (v>=1e6 ? (v/1e6).toFixed(1)+' مليون' : (v>=1e3 ? (v/1e3)+' ألف' : v+' جنيه')) : '',
+    parseMoney: (s) => parseInt((s||'').replace(/[^\d]/g, '')) || 0,
+    normalizeArabic: (t) => t ? t.replace(/[أإآا]/g,'ا').replace(/[ة]/g,'ه').replace(/[ى]/g,'ي').toLowerCase() : '',
+  };
+})();
+
+/* ═══════════════════════ DB (IndexedDB) ═══════════════════════ */
+const DB = (() => {
+  const DB_NAME = 'leadtrack_db', STORE = 'leads';
+  const DB_VERSION = 1;
+  let db = null;
+
+  async function getDB() {
+    if (db) return db;
+    return new Promise((resolve, reject) => {
+      const r = indexedDB.open(DB_NAME, DB_VERSION);
+      r.onupgradeneeded = (e) => {
+        const database = e.target.result;
+        const oldVersion = e.oldVersion;
+        if (oldVersion < 1) {
+          if (!database.objectStoreNames.contains(STORE)) {
+            database.createObjectStore(STORE, { keyPath: 'id' });
+          }
+        }
+      };
+      r.onsuccess = (e) => { db = e.target.result; resolve(db); };
+      r.onerror = (e) => reject(e.target.error);
+      r.onblocked = () => console.warn('DB blocked — close other tabs');
+    });
+  }
+
+  async function withTX(mode, callback) {
+    const database = await getDB();
+    return new Promise((resolve, reject) => {
+      const tx = database.transaction(STORE, mode);
+      const store = tx.objectStore(STORE);
+      let settled = false;
+      const timeout = setTimeout(() => { if (!settled) { settled = true; reject(new Error('Timeout')); } }, 10000);
+      tx.onerror = () => { if (!settled) { settled = true; clearTimeout(timeout); reject(tx.error); } };
+      try {
+        callback(store, (val) => { if (!settled) { settled = true; clearTimeout(timeout); resolve(val); } }, (err) => { if (!settled) { settled = true; clearTimeout(timeout); reject(err); } });
+      } catch (e) { if (!settled) { settled = true; clearTimeout(timeout); reject(e); } }
+    });
+  }
+
+  async function load() {
+    const data = await withTX('readonly', (s, res) => { const r = s.getAll(); r.onsuccess = () => res(r.result || []); });
+    return (data || []).map(l => ({...l, notes: l.notes||'', history: l.history||[], expectedValue: l.expectedValue||null }));
+  }
+
+  async function get(id) {
+    try { return await withTX('readonly', (s, res) => { const r = s.get(id); r.onsuccess = () => res(r.result || null); }); } catch { return null; }
+  }
+
+  async function add(lead) { await withTX('readwrite', (s, res) => { s.put(lead).onsuccess = () => res(true); }); return true; }
+  async function update(id, patch) {
+    const lead = await get(id); if (!lead) return false;
+    Object.assign(lead, patch, { updated_at: Utils.iso() });
+    return await add(lead);
+  }
+  async function addHistory(id, status, note='') {
+    const lead = await get(id); if (!lead) return false;
+    lead.history.unshift({ status, at: Utils.iso(), note });
+    lead.status = status; lead.updated_at = Utils.iso();
+    return await add(lead);
+  }
+  async function deleteLead(id) { await withTX('readwrite', (s, res) => { s.delete(id).onsuccess = () => res(true); }); return true; }
+  async function deleteMultiple(ids) { for (const id of ids) await deleteLead(id); return true; }
+  async function storageUsed() { const all = await load(); return (new Blob([JSON.stringify(all)]).size / 1024 / 1024).toFixed(2); }
+
+  return { load, get, add, update, addHistory, delete: deleteLead, deleteMultiple, storageUsed };
+})();
+
+/* ═══════════════════════ UI ═══════════════════════ */
+const UI = (() => {
+  const { STATUSES, arLbl, sColor, esc, fmtD, hoursSince, nextOf, formatMoney, fmtRelative } = Utils;
+  let toastTimer;
+  let selectedLeads = new Set();
+  const PAGE_SIZE = 20;
+  let currentPage = 0;
+  let filteredLeadsCache = [];
+
+  function cardHTML(l, i, showFollowup, isSelected = false) {
+    const next = nextOf(l.status);
+    const terminal = l.status === 'won' || l.status === 'lost';
+    const hours = hoursSince(l.updated_at);
+    let followup = '';
+    if (showFollowup && !terminal) {
+      if (hours >= 48) followup = '<span style="color:#DC2626;font-size:10px;">🔴 متأخر</span>';
+      else if (hours >= 24) followup = '<span style="color:#D97706;font-size:10px;">🟡 متابعة</span>';
+    }
+    const value = l.expectedValue ? ` · ${formatMoney(l.expectedValue)}` : '';
+    const statusColor = sColor(l.status);
+    return `<div class="lead-card" id="card-${l.id}" data-lead-id="${l.id}" style="${isSelected ? 'border: 2px solid var(--primary);' : ''}">
+      <div class="swipe-actions left" data-action="lose" data-id="${l.id}">خسرناه</div>
+      <div class="swipe-actions right" data-action="touch" data-id="${l.id}">تمت المتابعة</div>
+      <div class="card-body" data-action="open-detail" data-id="${l.id}">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <input type="checkbox" class="lead-checkbox" data-id="${l.id}" style="pointer-events:auto;" ${isSelected ? 'checked' : ''}>
+          <strong>${followup}${esc(l.name)}${value}</strong>
+          <span class="status-pill" style="background:${statusColor}20; color:${statusColor};">${arLbl(l.status)}</span>
+        </div>
+        <div>📞 ${esc(l.phone)} ${l.campaign ? '· '+esc(l.campaign) : ''}</div>
+        <div style="font-size:10px;color:var(--gray-400);">${fmtD(l.created_at)} · ${fmtRelative(l.updated_at)}</div>
+      </div>
+      <div style="display:flex; border-top:1px solid var(--gray-200);">
+        ${STATUSES.map(s => {
+          const isActive = s.k === l.status;
+          return `<button style="flex:1;padding:6px;font-size:10px;border:none;background:${isActive ? 'var(--primary)' : 'transparent'};color:${isActive ? 'white' : 'var(--gray-500)'};" data-action="set-status" data-id="${l.id}" data-status="${s.k}">${s.ar}</button>`;
+        }).join('')}
+      </div>
+      <div style="display:flex; border-top:1px solid var(--gray-200);">
+        <button data-action="call" data-phone="${esc(l.phone)}" style="flex:1;padding:8px;border:none;background:none;">📞</button>
+        <button data-action="wa" data-phone="${esc(l.phone)}" style="flex:1;padding:8px;border:none;background:none;">💬</button>
+        <button data-action="confirm-delete" data-id="${l.id}" style="flex:1;padding:8px;border:none;background:none;">🗑️</button>
+        ${next ? `<button data-action="advance" data-id="${l.id}" data-status="${next}" style="flex:1;padding:8px;border:none;background:none;color:var(--primary);font-weight:700;">← ${arLbl(next)}</button>` : ''}
+      </div>
+    </div>`;
+  }
+
+  function skeletonHTML() { return Array(3).fill(0).map(() => `<div class="skeleton-card"><div class="sk-line" style="width:80%;"></div><div class="sk-line" style="width:50%;"></div></div>`).join(''); }
+  function errorHTML() { return '<div class="error-card">⚠️ حدث خطأ في تحميل البيانات. اسحب للأسفل للمحاولة مجدداً</div>'; }
+
+  async function renderToday() {
+    const el = document.getElementById('today-leads');
+    el.innerHTML = skeletonHTML();
+    try {
+      const all = await DB.load();
+      const active = all.filter(l => l.status !== 'won' && l.status !== 'lost');
+      document.getElementById('stat-active').textContent = active.length;
+      document.getElementById('stat-today').textContent = all.filter(l => new Date(l.created_at).toDateString() === new Date().toDateString()).length;
+      document.getElementById('stat-won').textContent = all.filter(l => l.status === 'won').length;
+      const need = active.filter(l => hoursSince(l.updated_at) >= 24);
+      const recent = active.filter(l => hoursSince(l.updated_at) < 24);
+      need.sort((a,b)=>new Date(a.updated_at)-new Date(b.updated_at));
+      recent.sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at));
+      el.innerHTML = active.length ? [...need, ...recent].map((l,i)=>cardHTML(l,i,true)).join('') : '<div class="empty">✅ لا يوجد عملاء نشطين</div>';
+      _setupSwipeDelegation(el);
+    } catch (e) { console.error(e); el.innerHTML = errorHTML(); }
+  }
+
+  async function renderLeads(state) {
+    const el = document.getElementById('all-leads');
+    el.innerHTML = skeletonHTML();
+    try {
+      let leads = await DB.load();
+      if (state.q) {
+        const q = state.q;
+        if (q.startsWith('#')) {
+          const p = q.slice(1).toLowerCase();
+          if (p === '48') leads = leads.filter(l => hoursSince(l.updated_at) >= 48);
+          else {
+            const status = STATUSES.find(s => Utils.normalizeArabic(s.ar).includes(p));
+            leads = status ? leads.filter(l => l.status === status.k) : leads.filter(l => Utils.normalizeArabic(l.campaign||'').includes(p));
+          }
+        } else {
+          const norm = Utils.normalizeArabic(q);
+          leads = leads.filter(l => Utils.normalizeArabic(l.name).includes(norm) || l.phone.includes(q) || Utils.normalizeArabic(l.notes||'').includes(norm));
+        }
+      }
+      if (state.filt !== 'all') leads = leads.filter(l => l.status === state.filt);
+      leads.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+      filteredLeadsCache = leads;
+
+      const totalPages = Math.ceil(leads.length / PAGE_SIZE);
+      if (currentPage >= totalPages) currentPage = Math.max(0, totalPages - 1);
+      const start = currentPage * PAGE_SIZE;
+      const pageLeads = leads.slice(start, start + PAGE_SIZE);
+
+      _renderPagination(totalPages);
+      el.innerHTML = pageLeads.length ? pageLeads.map((l,i)=>cardHTML(l, start + i, false, selectedLeads.has(l.id))).join('') : '<div class="empty">🔍 لا توجد نتائج</div>';
+      _setupSwipeDelegation(el);
+      _bindCheckboxes(el);
+    } catch (e) { console.error(e); el.innerHTML = errorHTML(); }
+  }
+
+  function _renderPagination(totalPages) {
+    const paginationEl = document.getElementById('pagination');
+    if (totalPages <= 1) { paginationEl.innerHTML = ''; return; }
+    let html = '';
+    for (let i = 0; i < totalPages; i++) {
+      html += `<button class="${i === currentPage ? 'active' : ''}" data-page="${i}">${i + 1}</button>`;
+    }
+    paginationEl.innerHTML = html;
+    paginationEl.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentPage = parseInt(btn.dataset.page);
+        App.rerenderLeads();
+      });
+    });
+  }
+
+  function _bindCheckboxes(container) {
+    container.querySelectorAll('.lead-checkbox').forEach(cb => {
+      cb.addEventListener('change', (e) => {
+        e.stopPropagation();
+        if (cb.checked) selectedLeads.add(cb.dataset.id);
+        else selectedLeads.delete(cb.dataset.id);
+        _updateBulkBar();
+      });
+    });
+  }
+
+  function _updateBulkBar() {
+    const bar = document.getElementById('bulk-actions');
+    const count = document.getElementById('bulk-count');
+    if (selectedLeads.size > 0) { bar.classList.add('show'); count.textContent = `${selectedLeads.size} محدد`; }
+    else { bar.classList.remove('show'); }
+  }
+
+  function clearSelection() { selectedLeads.clear(); _updateBulkBar(); }
+  function getSelectedLeads() { return Array.from(selectedLeads); }
+
+  function updateCard(lead) {
+    const old = document.getElementById(`card-${lead.id}`);
+    if (!old) return;
+    const tmp = document.createElement('div');
+    tmp.innerHTML = cardHTML(lead, 0, true, selectedLeads.has(lead.id));
+    const newCard = tmp.firstElementChild;
+    old.replaceWith(newCard);
+    _bindCheckboxes(newCard.closest('.leads-list'));
+  }
+
+  function toast(msg) {
+    const el = document.getElementById('toast'); if (!el) return;
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+  }
+
+  /* ═══════════════════════ SWIPE DELEGATION ═══════════════════════ */
+  function _setupSwipeDelegation(container) {
+    if (!container || container.dataset.swipeDelegated) return;
+    container.dataset.swipeDelegated = '1';
+
+    let startX = 0, moved = 0, currentBody = null, leftAction = null, rightAction = null;
+
+    container.addEventListener('pointerdown', (e) => {
+      const card = e.target.closest('.lead-card');
+      if (!card) return;
+      currentBody = card.querySelector('.card-body');
+      leftAction = card.querySelector('.swipe-actions.left');
+      rightAction = card.querySelector('.swipe-actions.right');
+      startX = e.clientX;
+      moved = 0;
+      if (currentBody) currentBody.style.transition = 'none';
+    });
+
+    container.addEventListener('pointermove', (e) => {
+      if (!currentBody) return;
+      moved = e.clientX - startX;
+      currentBody.style.transform = `translateX(${moved}px)`;
+      if (moved < -30 && leftAction) leftAction.style.opacity = Math.min(1, Math.abs(moved) / 60);
+      else if (moved > 30 && rightAction) rightAction.style.opacity = Math.min(1, moved / 60);
+    });
+
+    container.addEventListener('pointerup', () => {
+      if (!currentBody) return;
+      currentBody.style.transition = 'transform 0.2s';
+      if (moved < -60 && leftAction) { navigator.vibrate?.(10); leftAction.click(); }
+      else if (moved > 60 && rightAction) { navigator.vibrate?.(10); rightAction.click(); }
+      setTimeout(() => {
+        if (currentBody) currentBody.style.transform = '';
+        if (leftAction) leftAction.style.opacity = '0';
+        if (rightAction) rightAction.style.opacity = '0';
+        currentBody = null; leftAction = null; rightAction = null;
+      }, 200);
+    });
+  }
+
+  function resetPage() { currentPage = 0; }
+
+  return { renderToday, renderLeads, updateCard, toast, clearSelection, getSelectedLeads, resetPage };
+})();
+
+/* ═══════════════════════ App ═══════════════════════ */
+const App = (() => {
+  let state = { cur: 'today', filt: 'all', q: '', sortKey: 'newest' };
+  const pending = new Map();
+  let deferredPrompt;
+
+  function lock(id) { if (pending.has(id)) return false; pending.set(id, true); return true; }
+  function unlock(id) { pending.delete(id); }
+
+  async function navigate(screen) {
+    state.cur = screen;
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-'+screen).classList.add('active');
+    if (screen === 'today') { await UI.renderToday(); }
+    else if (screen === 'leads') { UI.clearSelection(); UI.resetPage(); await UI.renderLeads(state); }
+    else if (screen === 'stats') { /* canvas stats */ }
+  }
+
+  async function setStatus(id, status) {
+    if (!lock(id)) return;
+    try {
+      await DB.update(id, { status });
+      await DB.addHistory(id, status);
+      UI.toast('تم النقل: ' + Utils.arLbl(status));
+      const updated = await DB.get(id);
+      if (updated) UI.updateCard(updated);
+    } finally { unlock(id); }
+  }
+
+  async function deleteLead(id) {
+    if (!confirm('حذف هذا العميل؟')) return;
+    if (!lock(id)) return;
+    try { await DB.delete(id); UI.toast('🗑️ تم الحذف'); await navigate(state.cur); } finally { unlock(id); }
+  }
+
+  async function deleteMultiple() {
+    const ids = UI.getSelectedLeads();
+    if (!ids.length || !confirm(`حذف ${ids.length} عميل؟`)) return;
+    await DB.deleteMultiple(ids);
+    UI.clearSelection();
+    UI.toast(`🗑️ تم حذف ${ids.length} عميل`);
+    await navigate(state.cur);
+  }
+
+  async function importCSV(file) {
+    try {
+      const text = await file.text();
+      const lines = text.split('\n').filter(l => l.trim());
+      let added = 0;
+      for (const line of lines.slice(1)) {
+        const cols = line.split(',');
+        if (cols.length < 2) continue;
+        const name = cols[0]?.trim(), phone = cols[1]?.trim();
+        if (!name || !phone) continue;
+        await DB.add({ id:Utils.uid(), name, phone, campaign: cols[2]?.trim() || 'CSV', status:'new', expectedValue: Utils.parseMoney(cols[3]), notes: cols[4]?.trim() || '', history:[{ status:'new', at:Utils.iso(), note:'مستورد' }], created_at:Utils.iso(), updated_at:Utils.iso() });
+        added++;
+      }
+      UI.toast(`✅ ${added} عميل`); navigate('today');
+    } catch { UI.toast('❌ فشل CSV'); }
+  }
+
+  async function pasteContacts() {
+    try {
+      const text = await navigator.clipboard.readText();
+      const lines = text.split('\n').filter(l => l.trim());
+      let added = 0;
+      for (const line of lines) {
+        const parts = line.split(/[\t,]/);
+        const name = parts[0]?.trim();
+        const phone = parts.find(p => Utils.validatePhone(p))?.trim();
+        if (!name || !phone) continue;
+        await DB.add({ id:Utils.uid(), name, phone, campaign:'لصق', status:'new', expectedValue:null, notes:'', history:[{ status:'new', at:Utils.iso(), note:'لصق' }], created_at:Utils.iso(), updated_at:Utils.iso() });
+        added++;
+      }
+      UI.toast(`✅ ${added} جهة`); navigate('today');
+    } catch { UI.toast('❌ فشل اللصق'); }
+  }
+
+  async function pickContacts() {
+    if (!('contacts' in navigator)) { UI.toast('⚠️ غير مدعوم — استخدم CSV'); return; }
+    try {
+      const contacts = await navigator.contacts.select(['name','tel'], { multiple: true });
+      if (!contacts?.length) return;
+      let added = 0;
+      for (const c of contacts) {
+        const name = c.name?.[0] || 'بدون اسم';
+        const phone = c.tel?.[0] || '';
+        if (!phone) continue;
+        await DB.add({ id:Utils.uid(), name, phone, campaign:'جهات اتصال', status:'new', history:[{ status:'new', at:Utils.iso(), note:'مستورد' }], created_at:Utils.iso(), updated_at:Utils.iso(), expectedValue:null, notes:'' });
+        added++;
+      }
+      UI.toast(`✅ ${added} جهة`); navigate('today');
+    } catch { UI.toast('❌ فشل — استخدم CSV'); }
+  }
+
+  if ('contacts' in navigator) document.getElementById('contact-picker-btn').style.display = 'block';
+
+  document.getElementById('contact-picker-btn').addEventListener('click', pickContacts);
+  document.getElementById('import-csv-btn').addEventListener('click', () => {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.csv';
+    inp.onchange = () => { if (inp.files?.[0]) importCSV(inp.files[0]); }; inp.click();
+  });
+  document.getElementById('paste-contacts-btn').addEventListener('click', pasteContacts);
+  document.getElementById('bulk-delete').addEventListener('click', deleteMultiple);
+  document.getElementById('bulk-cancel').addEventListener('click', () => { UI.clearSelection(); UI.renderLeads(state); });
+
+  let searchTimeout;
+  document.getElementById('search-box').addEventListener('input', e => {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => {
+      state.q = e.target.value;
+      UI.resetPage();
+      UI.renderLeads(state);
+    }, 300);
+  });
+
+  document.getElementById('filter-row').addEventListener('click', e => {
+    const chip = e.target.closest('.f-chip');
+    if (!chip) return;
+    state.filt = chip.dataset.status;
+    document.querySelectorAll('.f-chip').forEach(c => c.classList.remove('on'));
+    chip.classList.add('on');
+    UI.resetPage();
+    UI.renderLeads(state);
+  });
+
+  document.addEventListener('click', async (e) => {
+    if (e.target.classList.contains('lead-checkbox')) return;
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+    if (action === 'navigate') navigate(btn.dataset.screen);
+    else if (action === 'set-status') setStatus(btn.dataset.id, btn.dataset.status);
+    else if (action === 'lose') setStatus(btn.dataset.id, 'lost');
+    else if (action === 'advance') setStatus(btn.dataset.id, btn.dataset.status);
+    else if (action === 'call') { const p = btn.dataset.phone; if (Utils.validatePhone(p)) location.href = 'tel:' + p.replace(/[^\d+]/g,''); else UI.toast('رقم غير صحيح'); }
+    else if (action === 'wa') { const p = btn.dataset.phone; if (Utils.validatePhone(p)) open('https://wa.me/' + p.replace(/\D/g,''), '_blank'); }
+    else if (action === 'touch') { setStatus(btn.dataset.id, (await DB.get(btn.dataset.id)).status); UI.toast('تمت المتابعة'); }
+    else if (action === 'confirm-delete') deleteLead(btn.dataset.id);
+    else if (action === 'install-pwa') { if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt.userChoice.then(() => { deferredPrompt = null; document.getElementById('install-banner').classList.remove('show'); }); } }
+    else if (action === 'dismiss-install') document.getElementById('install-banner').classList.remove('show');
+  });
+
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; document.getElementById('install-banner').classList.add('show'); });
+  window.addEventListener('online', () => document.getElementById('offline-banner').style.display = 'none');
+  window.addEventListener('offline', () => document.getElementById('offline-banner').style.display = 'block');
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  function rerenderLeads() { UI.renderLeads(state); }
+
+  (async () => {
+    if (localStorage.getItem('seeded_v4')) return;
+    localStorage.setItem('seeded_v4', '1');
+    await DB.add({ id:Utils.uid(), name:'أحمد خليل', phone:'+201012345678', campaign:'ميتا', status:'new', expectedValue:2500000, history:[{ status:'new', at:Utils.iso(), note:'' }], created_at:new Date().toISOString(), updated_at:new Date().toISOString(), notes:'' });
+    UI.renderToday();
+  })();
+
+  document.getElementById('add-btn').addEventListener('click', async () => {
+    const name = document.getElementById('f-name').value.trim();
+    const phone = document.getElementById('f-phone').value.trim();
+    if (!name || !phone) { UI.toast('الاسم والموبايل مطلوبان'); return; }
+    if (!Utils.validatePhone(phone)) { UI.toast('رقم هاتف غير صحيح'); return; }
+    await DB.add({ id: Utils.uid(), name, phone, campaign:'', status:'new', expectedValue:null, notes:'', history:[{ status:'new', at:Utils.iso(), note:'' }], created_at:Utils.iso(), updated_at:Utils.iso() });
+    UI.toast('✅ تم الحفظ');
+    document.getElementById('f-name').value = ''; document.getElementById('f-phone').value = '';
+    navigate('today');
+  });
+
+  navigate('today');
+  return { rerenderLeads, navigate };
+})();
+</script>
+</body>
+</html>
